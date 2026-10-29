@@ -19,3 +19,7 @@ spec:
           image: ghcr.io/joranvanderjeught/storingsmelder:1.1
           ports:
             - containerPort: 8000
+          env:
+            # TODO: wachtwoord volgende week naar een Secret
+            - name: DATABASE_URL
+              value: postgresql://storing:geheim@db:5432/storingen
