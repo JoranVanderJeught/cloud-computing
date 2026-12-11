@@ -42,5 +42,4 @@ kubectl delete namespace proef
 - **k8s/db-deployment.yaml**: een Deployment met PostgreSQL 18.
 - **k8s/db-service.yaml**: een Service `db` op poort 5432. Via die naam vindt de applicatie de database, net zoals in compose.
 - Het wachtwoord staat voorlopig nog in de manifests. Dat mag voor deze opdracht en wordt in opdracht 3 een Secret.
-- **k8s/whoami.yaml** en **k8s/whoami-service.yaml** zijn de testapplicatie uit labo 4 en 5. Die starten mee, maar zijn niet nodig voor Storingsmelder.
 - De database heeft nog geen opslag: als de database-pod verdwijnt, zijn de meldingen weg.
