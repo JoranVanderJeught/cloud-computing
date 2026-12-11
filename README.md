@@ -1,35 +1,46 @@
 # Storingsmelder van Joran Van der Jeught
 
+Storingsmelder draait op een Kubernetes-cluster, samen met een PostgreSQL-database. Alle manifests staan in de map `k8s`.
+
 1. Stap 1: Clone git repo en ga in de map
-``` bash 
+``` bash
 git clone https://github.com/JoranVanderJeught/cloud-computing.git
 cd cloud-computing
 ```
 
-2. Stap 2: .env file aanmaken
-``` bash 
-cp .env.example .env
+2. Stap 2: Een namespace aanmaken
+``` bash
+kubectl create namespace proef
 ```
-Vul de variabelen in, in de file
 
-3. Stap 3: .env file aanmaken
-``` bash 
-docker compose up -d --build
+3. Stap 3: Alles opzetten
+``` bash
+kubectl apply -f k8s/ -n proef
 ```
 
 4. Stap 4: Controleren of alles draait
 ``` bash
-docker compose ps
+kubectl get pods -n proef
 ```
+Wacht tot alle pods op `Running` staan. Staan de pods van de applicatie even op `Error` of `CrashLoopBackOff`, dan was de database nog niet klaar. Kubernetes herstart ze vanzelf.
 
 5. Stap 5: De applicatie openen
+``` bash
+kubectl port-forward service/storingsmelder 8000:80 -n proef
+```
+Surf naar http://localhost:8000. Op http://localhost:8000/health moet `"opslag":"PostgreSQL"` staan.
 
-Surf naar http://localhost:8000
+6. Stap 6: Opruimen
+``` bash
+kubectl delete namespace proef
+```
 
 ## Wat ik gedaan heb
 
-- Een **Dockerfile** die de applicatie bouwt op `python:3.14-slim`. De pakketten worden geïnstalleerd voor de code gekopieerd wordt, zodat de build sneller gaat.
-- Een **compose.yaml** met twee services: `web` (de applicatie, op poort 8000) en `db` (PostgreSQL 18). De applicatie vindt de database op de naam `db`. Poort 5432 is niet gepubliceerd.
-- Een **volume** `pgdata` op `/var/lib/postgresql`, zodat de meldingen een `docker compose down` overleven.
-- De wachtwoorden staan in **.env**, dat in `.gitignore` staat. **.env.example** toont welke variabelen je moet invullen.
-- Het image staat publiek op `ghcr.io/joranvanderjeught/storingsmelder:1.0`.
+- **k8s/deployment.yaml**: een Deployment met 2 replicas van mijn applicatie. Het image komt van `ghcr.io/joranvanderjeught/storingsmelder:1.1` (publiek, met versienummer). De applicatie krijgt `DATABASE_URL` mee en vindt de database op de naam `db`.
+- **k8s/service.yaml**: een Service `storingsmelder` op poort 80, die het verkeer verdeelt over de pods op poort 8000.
+- **k8s/db-deployment.yaml**: een Deployment met PostgreSQL 18.
+- **k8s/db-service.yaml**: een Service `db` op poort 5432. Via die naam vindt de applicatie de database, net zoals in compose.
+- Het wachtwoord staat voorlopig nog in de manifests. Dat mag voor deze opdracht en wordt in opdracht 3 een Secret.
+- **k8s/whoami.yaml** en **k8s/whoami-service.yaml** zijn de testapplicatie uit labo 4 en 5. Die starten mee, maar zijn niet nodig voor Storingsmelder.
+- De database heeft nog geen opslag: als de database-pod verdwijnt, zijn de meldingen weg.
