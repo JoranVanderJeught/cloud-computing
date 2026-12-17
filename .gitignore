@@ -13,3 +13,6 @@ data/
 .idea/
 .DS_Store
 .env
+
+# Kubernetes Secret met het echte wachtwoord
+k8s/secret.yaml

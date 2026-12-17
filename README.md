@@ -8,38 +8,49 @@ git clone https://github.com/JoranVanderJeught/cloud-computing.git
 cd cloud-computing
 ```
 
-2. Stap 2: Een namespace aanmaken
+2. Stap 2: Het Secret aanmaken
+
+Het wachtwoord staat niet in de repo. Kopieer het voorbeeldbestand en vul zelf een wachtwoord in bij `POSTGRES_PASSWORD` (alleen letters en cijfers):
+``` bash
+cp k8s/secret.example.yaml k8s/secret.yaml
+```
+`k8s/secret.yaml` staat in `.gitignore` en komt nooit in Git.
+
+3. Stap 3: Een namespace aanmaken
 ``` bash
 kubectl create namespace proef
 ```
 
-3. Stap 3: Alles opzetten
+4. Stap 4: Alles opzetten
 ``` bash
 kubectl apply -f k8s/ -n proef
 ```
 
-4. Stap 4: Controleren of alles draait
+5. Stap 5: Controleren of alles draait
 ``` bash
 kubectl get pods -n proef
+kubectl get pvc -n proef
 ```
-Wacht tot alle pods op `Running` staan. Staan de pods van de applicatie even op `Error` of `CrashLoopBackOff`, dan was de database nog niet klaar. Kubernetes herstart ze vanzelf.
+Wacht tot alle pods op `Running` staan en de claim `db-data` op `Bound`. Staan de pods van de applicatie even op `Error` of `CrashLoopBackOff`, dan was de database nog niet klaar. Kubernetes herstart ze vanzelf.
 
-5. Stap 5: De applicatie openen
+6. Stap 6: De applicatie openen
 ``` bash
 kubectl port-forward service/storingsmelder 8000:80 -n proef
 ```
 Surf naar http://localhost:8000. Op http://localhost:8000/health moet `"opslag":"PostgreSQL"` staan.
 
-6. Stap 6: Opruimen
+7. Stap 7: Opruimen
 ``` bash
 kubectl delete namespace proef
 ```
 
 ## Wat ik gedaan heb
 
-- **k8s/deployment.yaml**: een Deployment met 2 replicas van mijn applicatie. Het image komt van `ghcr.io/joranvanderjeught/storingsmelder:1.1` (publiek, met versienummer). De applicatie krijgt `DATABASE_URL` mee en vindt de database op de naam `db`.
+- **k8s/deployment.yaml**: een Deployment met 2 replicas van mijn applicatie. Het image komt van `ghcr.io/joranvanderjeught/storingsmelder:1.1` (publiek, met versienummer).
 - **k8s/service.yaml**: een Service `storingsmelder` op poort 80, die het verkeer verdeelt over de pods op poort 8000.
-- **k8s/db-deployment.yaml**: een Deployment met PostgreSQL 18.
-- **k8s/db-service.yaml**: een Service `db` op poort 5432. Via die naam vindt de applicatie de database, net zoals in compose.
-- Het wachtwoord staat voorlopig nog in de manifests. Dat mag voor deze opdracht en wordt in opdracht 3 een Secret.
-- De database heeft nog geen opslag: als de database-pod verdwijnt, zijn de meldingen weg.
+- **k8s/db-deployment.yaml**: een Deployment met PostgreSQL 18, met `strategy: Recreate` zodat er nooit twee databaseservers tegelijk op dezelfde data draaien.
+- **k8s/db-service.yaml**: een Service `db` op poort 5432. Via die naam vindt de applicatie de database.
+- **k8s/configmap.yaml**: alles wat niet geheim is: de titel, de naam en gebruiker van de database en de hostnaam `db`.
+- **k8s/secret.example.yaml**: het voorbeeld van het Secret, met een lege waarde. Het echte `k8s/secret.yaml` bevat alleen het wachtwoord.
+- **DATABASE_URL** wordt in `deployment.yaml` opgebouwd uit de losse stukken. Zo komt alleen het wachtwoord uit het Secret en staat de rest leesbaar in de ConfigMap.
+- **k8s/db-pvc.yaml**: een PersistentVolumeClaim `db-data` van 1Gi, gemount op `/var/lib/postgresql` (het pad voor PostgreSQL 18). Zo overleven de meldingen het verwijderen van de database-pod.

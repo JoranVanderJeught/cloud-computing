@@ -20,6 +20,31 @@ spec:
           ports:
             - containerPort: 8000
           env:
-            # TODO: wachtwoord volgende week naar een Secret
+            - name: APP_TITEL
+              valueFrom:
+                configMapKeyRef:
+                  name: storingsmelder-config
+                  key: APP_TITEL
+            - name: POSTGRES_USER
+              valueFrom:
+                configMapKeyRef:
+                  name: storingsmelder-config
+                  key: POSTGRES_USER
+            - name: POSTGRES_DB
+              valueFrom:
+                configMapKeyRef:
+                  name: storingsmelder-config
+                  key: POSTGRES_DB
+            - name: DB_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: storingsmelder-config
+                  key: DB_HOST
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: storingsmelder-secret
+                  key: POSTGRES_PASSWORD
+            # Opgebouwd uit de stukken hierboven: alleen het wachtwoord komt uit het Secret.
             - name: DATABASE_URL
-              value: postgresql://storing:geheim@db:5432/storingen
+              value: postgresql://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@$(DB_HOST):5432/$(POSTGRES_DB)
