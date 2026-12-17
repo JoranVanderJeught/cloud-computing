@@ -2,6 +2,15 @@
 
 Storingsmelder draait op een Kubernetes-cluster, samen met een PostgreSQL-database. Alle manifests staan in de map `k8s`.
 
+## Vooraf: Traefik
+
+De applicatie is bereikbaar via een Ingress op de hostnaam `storingen.localhost`. Daarvoor moet Traefik op de cluster staan:
+``` bash
+helm repo add traefik https://traefik.github.io/charts
+helm repo update
+helm install traefik traefik/traefik --namespace traefik --create-namespace --wait
+```
+
 1. Stap 1: Clone git repo en ga in de map
 ``` bash
 git clone https://github.com/JoranVanderJeught/cloud-computing.git
@@ -34,10 +43,8 @@ kubectl get pvc -n proef
 Wacht tot alle pods op `Running` staan en de claim `db-data` op `Bound`. Staan de pods van de applicatie even op `Error` of `CrashLoopBackOff`, dan was de database nog niet klaar. Kubernetes herstart ze vanzelf.
 
 6. Stap 6: De applicatie openen
-``` bash
-kubectl port-forward service/storingsmelder 8000:80 -n proef
-```
-Surf naar http://localhost:8000. Op http://localhost:8000/health moet `"opslag":"PostgreSQL"` staan.
+
+Surf naar http://storingen.localhost. Op http://storingen.localhost/health moet `"opslag":"PostgreSQL"` staan.
 
 7. Stap 7: Opruimen
 ``` bash
@@ -54,3 +61,5 @@ kubectl delete namespace proef
 - **k8s/secret.example.yaml**: het voorbeeld van het Secret, met een lege waarde. Het echte `k8s/secret.yaml` bevat alleen het wachtwoord.
 - **DATABASE_URL** wordt in `deployment.yaml` opgebouwd uit de losse stukken. Zo komt alleen het wachtwoord uit het Secret en staat de rest leesbaar in de ConfigMap.
 - **k8s/db-pvc.yaml**: een PersistentVolumeClaim `db-data` van 1Gi, gemount op `/var/lib/postgresql` (het pad voor PostgreSQL 18). Zo overleven de meldingen het verwijderen van de database-pod.
+- **k8s/ingress.yaml**: een Ingress op de hostnaam `storingen.localhost`, via Traefik, naar de Service `storingsmelder` op poort 80.
+- **bewijs/**: screenshots van de applicatie via de hostnaam, en van de meldingen voor en na het verwijderen van de database-pod.
